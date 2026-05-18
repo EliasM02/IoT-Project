@@ -1,0 +1,136 @@
+# MQTT – personräkning i realtid via frigate/labbsal/person
+mqtt:
+  enabled: true
+  host: <MQTT_HOST_IP>
+  port: 1883
+  topic_prefix: frigate
+  user: <MQTT_USER>
+  password: <MQTT_PASSWORD>
+
+# Detektor – CPU (temporärt för felsökning)
+detectors:
+  cpu1:
+    type: cpu
+
+# Objektdetektion – spåra personer globalt
+objects:
+  track:
+    - person
+  filters:
+    person:
+      min_area: 5000
+      max_area: 100000
+      min_score: 0.5
+      threshold: 0.7
+
+# Detektering – aktivera globalt
+detect:
+  enabled: true
+  fps: 5
+
+# Inspelning – aktivera globalt med 7 dagars lagring
+record:
+  enabled: true
+  alerts:
+    pre_capture: 5
+    post_capture: 5
+    retain:
+      days: 7
+      mode: active_objects
+  detections:
+    pre_capture: 5
+    post_capture: 5
+    retain:
+      days: 7
+      mode: active_objects
+
+# Ögonblicksbilder vid detektioner
+snapshots:
+  enabled: true
+  bounding_box: true
+  timestamp: true
+  crop: false
+  retain:
+    default: 7
+    objects:
+      person: 7
+  quality: 70
+
+# Review – markera person som alert
+review:
+  alerts:
+    enabled: true
+    labels:
+      - person
+
+# Motion – krävs för objektdetektion
+motion:
+  enabled: true
+  threshold: 30
+  contour_area: 15
+  improve_contrast: true
+
+# Kameror
+cameras:
+  labbsal:
+    enabled: true
+    ffmpeg:
+      hwaccel_args: preset-nvidia-h264
+      inputs:
+        # Detect-ström (lägre upplösning)
+        - path: rtsp://<CAMERA1_USER>:<CAMERA1_PASS>@<CAMERA1_IP>:554/Preview_01_sub
+          roles:
+            - detect
+        # Record-ström (full upplösning för inspelning)
+        - path: rtsp://<CAMERA1_USER>:<CAMERA1_PASS>@<CAMERA1_IP>:554/Preview_01_main
+          roles:
+            - record
+    detect:
+      width: 640
+      height: 480
+      fps: 10
+    live:
+      streams:
+        Stream 1: labbsal
+
+  labbsal2:
+    enabled: true
+    ffmpeg:
+      hwaccel_args: preset-nvidia-h264
+      inputs:
+        # Detect-ström (lägre upplösning)
+        - path: rtsp://<CAMERA2_USER>:<CAMERA2_PASS>@<CAMERA2_IP>:554/Preview_01_sub
+          roles:
+            - detect
+        # Record-ström (full upplösning för inspelning)
+        - path: rtsp://<CAMERA2_USER>:<CAMERA2_PASS>@<CAMERA2_IP>:554/Preview_01_main
+          roles:
+            - record
+    detect:
+      width: 640
+      height: 480
+      fps: 10
+    live:
+      streams:
+        Stream 1: labbsal2
+
+version: 0.17-0
+
+go2rtc:
+  streams:
+    labbsal:
+      - rtsp://<CAMERA1_USER>:<CAMERA1_PASS>@<CAMERA1_IP>:554/Preview_01_main
+    labbsal2:
+      - rtsp://<CAMERA2_USER>:<CAMERA2_PASS>@<CAMERA2_IP>:554/Preview_01_main
+
+semantic_search:
+  enabled: false
+  model_size: small
+face_recognition:
+  enabled: false
+  model_size: small
+lpr:
+  enabled: false
+classification:
+  bird:
+    enabled: false
